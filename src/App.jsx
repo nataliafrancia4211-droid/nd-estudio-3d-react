@@ -19,12 +19,57 @@ const FALLBACK_IMAGES_BY_PRICE = {
   2800: "/img/figuras-personalizadas.jpg",
 };
 
+const FALLBACK_META_BY_PRICE = {
+  1450: {
+    name: "Accesorios y Fundas Equipamiento Táctico",
+    description: "Accesorios de cinto y fundas de alta resistencia impresos en 3D.",
+    category: "Equipamiento Táctico",
+  },
+  1100: {
+    name: "Soporte Multiuso para Gimnasio 3D",
+    description: "Organizador compacto para rack: sostiene botella y accesorios.",
+    category: "Accesorios Desk",
+  },
+  980: {
+    name: "Maceta Temática Perezoso",
+    description: "Maceta decorativa para suculentas e interiores con acabado 3D.",
+    category: "Decoración",
+  },
+  1650: {
+    name: "Soporte para Vino de Viñedo",
+    description: "Soporte impreso en 3D para botella y copas.",
+    category: "Accesorios Desk",
+  },
+};
+
 function normalizeCategory(value) {
   return (value || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
+}
+
+function getProductMeta(product) {
+  const priceKey = Number(product?.price);
+  const fallback = FALLBACK_META_BY_PRICE[priceKey] || {};
+  const rawName = (product?.name || "").trim();
+  const rawDesc = (product?.description || "").trim();
+  const rawCategory = (product?.category || "").trim();
+
+  const name =
+    rawName && rawName.toLowerCase() !== "pieza personalizada"
+      ? rawName
+      : fallback.name || "Pieza personalizada";
+
+  const description =
+    rawDesc && !rawDesc.startsWith("Impresión 3D bajo pedido en N&D Estudio 3D")
+      ? rawDesc
+      : fallback.description || "Impresión 3D bajo pedido en N&D Estudio 3D.";
+
+  const category = rawCategory || fallback.category || "";
+
+  return { name, description, category };
 }
 
 function getProductImageSrc(product) {
@@ -81,7 +126,9 @@ function Navbar({ categories }) {
             height="48"
             className="rounded"
           />
-          <span className="fw-bold text-uppercase">N&D Estudio 3D</span>
+          <span className="fw-bold text-uppercase" translate="no">
+            N&D Estudio 3D
+          </span>
         </Link>
 
         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -164,9 +211,10 @@ function CatalogView() {
   const filtered = useMemo(
     () =>
       products.filter((item) => {
+        const meta = getProductMeta(item);
         const matchesCategory =
-          !normalizedTarget || normalizeCategory(item.category) === normalizedTarget;
-        const matchesSearch = (item.name || "")
+          !normalizedTarget || normalizeCategory(meta.category) === normalizedTarget;
+        const matchesSearch = meta.name
           .toLowerCase()
           .includes(search.trim().toLowerCase());
         return matchesCategory && matchesSearch;
@@ -213,30 +261,27 @@ function CatalogView() {
           {filtered.map((product) => {
             const stock = Number(product.stock ?? 0);
             const imgSrc = getProductImageSrc(product);
+            const meta = getProductMeta(product);
             return (
               <div key={product.id} className="col-12 col-md-6 col-lg-4">
                 <div className="card card-product h-100">
                   <div className="card-img-container">
                     <img
                       src={imgSrc}
-                      alt={product.name || "Producto N&D Estudio 3D"}
+                      alt={meta.name}
                       className="card-img-top"
                       onError={(e) => handleImageFallback(e, product)}
                     />
                   </div>
                   <div className="card-body d-flex flex-column justify-content-between">
                     <div>
-                      {product.category && (
+                      {meta.category && (
                         <span className="badge bg-warning text-dark mb-2">
-                          {product.category}
+                          {meta.category}
                         </span>
                       )}
-                      <h5 className="card-title fw-bold">
-                        {product.name || "Pieza personalizada"}
-                      </h5>
-                      <p className="card-text small">
-                        {product.description || "Impresión 3D bajo pedido en N&D Estudio 3D."}
-                      </p>
+                      <h5 className="card-title fw-bold">{meta.name}</h5>
+                      <p className="card-text small">{meta.description}</p>
                     </div>
                     <div className="mt-3">
                       <div className="d-flex justify-content-between align-items-center mb-2">
@@ -254,7 +299,7 @@ function CatalogView() {
                           type="button"
                           className="btn btn-warning btn-sm w-50 fw-bold text-dark"
                           disabled={stock <= 0}
-                          onClick={() => addItem(product, 1)}
+                          onClick={() => addItem({ ...product, name: meta.name }, 1)}
                         >
                           {stock > 0 ? "Agregar" : "Sin stock"}
                         </button>
@@ -307,6 +352,7 @@ function ItemDetailView() {
 
   const maxStock = Number(product.stock ?? 0);
   const imgSrc = getProductImageSrc(product);
+  const meta = getProductMeta(product);
 
   return (
     <main className="container my-5">
@@ -315,20 +361,18 @@ function ItemDetailView() {
           <div className="card-img-container rounded border border-secondary">
             <img
               src={imgSrc}
-              alt={product.name || "Producto N&D Estudio 3D"}
+              alt={meta.name}
               className="card-img-top"
               onError={(e) => handleImageFallback(e, product)}
             />
           </div>
         </div>
         <div className="col-md-6">
-          {product.category && (
-            <span className="badge bg-warning text-dark mb-2">{product.category}</span>
+          {meta.category && (
+            <span className="badge bg-warning text-dark mb-2">{meta.category}</span>
           )}
-          <h1 className="h2 fw-bold">{product.name || "Pieza personalizada"}</h1>
-          <p className="text-secondary">
-            {product.description || "Impresión 3D bajo pedido en N&D Estudio 3D."}
-          </p>
+          <h1 className="h2 fw-bold">{meta.name}</h1>
+          <p className="text-secondary">{meta.description}</p>
           <p className="fs-3 fw-bold text-warning">${product.price}</p>
           <p className="small text-secondary">Disponibles: {maxStock}</p>
 
@@ -354,7 +398,7 @@ function ItemDetailView() {
             type="button"
             className="btn btn-warning fw-bold text-dark"
             disabled={maxStock <= 0}
-            onClick={() => addItem(product, qty)}
+            onClick={() => addItem({ ...product, name: meta.name }, qty)}
           >
             Agregar {qty} al carrito
           </button>
@@ -628,11 +672,11 @@ export default function App() {
     const unsubscribe = subscribeProducts("", (items) => {
       const byNormalized = new Map();
       for (const item of items) {
-        const trimmed = (item.category || "").trim();
-        if (!trimmed) continue;
-        const key = normalizeCategory(trimmed);
+        const { category } = getProductMeta(item);
+        if (!category) continue;
+        const key = normalizeCategory(category);
         if (!byNormalized.has(key)) {
-          byNormalized.set(key, trimmed);
+          byNormalized.set(key, category);
         }
       }
       const uniqueCats = Array.from(byNormalized.values()).sort((a, b) =>
@@ -705,5 +749,4 @@ export default function App() {
     </Routes>
   );
 }
-
 
