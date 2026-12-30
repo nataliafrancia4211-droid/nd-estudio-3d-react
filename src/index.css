@@ -46,3 +46,7 @@ footer a {
 footer a:hover {
   color: #ffc107 !important;
 }
+.form-control.bg-dark::placeholder {
+  color: rgba(248, 249, 250, 0.55);
+  opacity: 1;
+}
